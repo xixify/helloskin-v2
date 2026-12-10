@@ -3,7 +3,7 @@
 :root{
   --bg:#FFFFFF; --band:#FBF3F5; --ink:#1F1A1C; --muted:#6E6468; --line:#ECE4E7;
   --berry:#A3214F; --berry-d:#831A3F; --rose:#F6DDE5; --sale:#C8102E; --gold:#E2A72E; --mint:#E3F1EA;
-  --sans:"DM Sans","Helvetica Neue",Arial,sans-serif; --serif:"Instrument Serif",Georgia,serif;
+  --sans:"DM Sans","Hind Siliguri","Helvetica Neue",Arial,sans-serif; --serif:"Instrument Serif",Georgia,serif;
   --r:10px; --wrap:1360px;
   --gl:max(16px, env(safe-area-inset-left,0px)); --gr:max(16px, env(safe-area-inset-right,0px));
   color-scheme:light;
@@ -256,7 +256,15 @@ footer .logo{color:#fff}
 .th button.on{border-color:var(--berry)}
 .th img{width:100%;height:100%;object-fit:cover}
 .mainimg{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--band)}
-.mainimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* gallery track: scroll-snap slides (swipe on touch), driven by thumbs on desktop / dots on mobile */
+.gtrack{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gtrack::-webkit-scrollbar{display:none}
+.gs{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.gs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.gs .noimg{height:100%}
+.gdots{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);gap:6px;padding:6px 9px;border-radius:99px;background:rgba(255,255,255,.88);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.gdots button{width:8px;height:8px;border-radius:99px;background:rgba(31,26,28,.25);transition:width .25s,background .25s}
+.gdots button.on{width:22px;background:var(--berry)}
 .pi{display:grid;gap:14px;min-width:0}
 .pi .v{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--berry)}
 .pi h1{font-size:26px;line-height:1.2;font-weight:700}
@@ -265,7 +273,34 @@ footer .logo{color:#fff}
 .phn{font-size:11px;background:var(--mint);padding:3px 8px;border-radius:4px;font-weight:600}
 .offers{border:1px dashed var(--berry);border-radius:var(--r);padding:12px 14px;display:grid;gap:6px;font-size:13px;background:var(--band)}
 .offers b{color:var(--berry)}
-.buy{display:grid;grid-template-columns:120px 1fr;gap:10px}
+.buy{display:grid;grid-template-columns:120px 1fr 1fr;gap:10px}
+.buy .order{grid-column:2/4;height:58px}
+.buy #atc{grid-column:1/3}
+.buy .msg{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.buy .msg:hover{border-color:var(--ink);background:#fff}
+.buy .qty{height:58px}
+.btn.order{flex-direction:column;gap:0;line-height:1.15;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(163,33,79,.25)}
+.btn.order small{font-size:11px;font-weight:500;opacity:.9}
+.en{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
+.qo{display:grid;gap:14px;border:2px solid var(--berry);border-radius:14px;padding:18px;background:var(--band);scroll-margin-top:140px}
+.qoh h2{font-size:19px;color:var(--berry)}
+.qoh p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.qo .field label,.qo .lbl{font-size:14px;font-weight:600}
+.qo .field input,.qo .field textarea{font-size:16px;background:#fff}
+.qo .field input[type=tel]{letter-spacing:.06em;font-weight:600}
+.qo .field textarea{height:auto;min-height:70px}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.areas label{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer;font-weight:400}
+.areas label:has(input:checked){border-color:var(--berry);box-shadow:0 0 0 1px var(--berry)}
+.areas input{accent-color:var(--berry);width:18px;height:18px;margin:0}
+.areas b{display:block;font-size:14px}
+.areas small{display:block;font-size:11px;color:var(--muted)}
+.areas em{font-style:normal;font-weight:700}
+.qsum{display:grid;gap:6px;background:#fff;border-radius:10px;padding:12px 14px;font-size:13px}
+.qsum div{display:flex;justify-content:space-between;gap:10px}
+.qsum small{color:var(--muted)}
+.qsum .tot{border-top:1px solid var(--line);padding-top:8px;margin-top:2px;font-size:17px;font-weight:700}
+.qo button[type=submit]{height:56px;font-size:17px;font-weight:700}
 .qty{display:grid;grid-template-columns:36px 1fr 36px;border:1px solid var(--line);border-radius:var(--r);height:46px;align-items:center;text-align:center;font-weight:600}
 .qty button{height:100%;font-size:18px}
 .buy .btn{height:46px}
@@ -381,9 +416,12 @@ footer .logo{color:#fff}
   .qv{display:none}
   .pdp{grid-template-columns:1fr;gap:18px}
   .gal{position:static}
-  .th{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .th button{width:100%;height:auto;aspect-ratio:1}
-  .buy{grid-template-columns:110px 1fr}
+  .th{display:none}
+  .gdots{display:flex}
+  .mainimg{margin-inline:calc(var(--gl) * -1) calc(var(--gr) * -1);border-radius:0}
+  .buy{grid-template-columns:104px 1fr 1fr}
+  .areas{grid-template-columns:1fr}
+  .satc .order{height:50px;font-size:16px}
   .satc{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:45;background:#fff;border-top:1px solid var(--line);padding:8px var(--gr) 8px var(--gl);transform:translateY(160%);transition:transform .3s}
   .satc.on{transform:none}
   .satc b{font-size:16px}

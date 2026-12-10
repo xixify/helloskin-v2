@@ -304,31 +304,96 @@ pages.product = v => {
   let gI = 0, qty = 1;
   const how = HOW[p.sub || p.top] || HOW["Body Care"];
   const related = P.filter(x => x.top === p.top && x.sku !== p.sku).slice(0, 10);
-  const main = i => p.imgs[i] ? `<img src="${IMG + p.imgs[i]}" alt="${esc(p.name)}">` : `<div class="noimg"><div>${esc(p.title)}<small>Photo needed</small></div></div>`;
+  const imgs = p.imgs.length ? p.imgs : [null];
+  const slide = (s, i) => s ? `<div class="gs"><img src="${IMG + s}" alt="${esc(p.name)}${i ? ` – image ${i + 1}` : ""}" ${i ? 'loading="lazy"' : ""} draggable="false"></div>` : `<div class="gs"><div class="noimg"><div>${esc(p.title)}<small>Photo needed</small></div></div></div>`;
+  const saved = store.get("billing", {});
   document.title = `${p.name} – Hello Skin`;
   document.body.classList.add("pdp-on");
   v.innerHTML = `<div class="wrap"><div class="crumbs"><a href="index.html">Home</a> › <a href="${curl(p.top)}">${esc(p.top)}</a>${p.sub ? ` › <a href="${curl(p.sub)}">${esc(p.sub)}</a>` : ""} › ${esc(p.title)}</div>
-  <section class="pdp"><div class="gal"><div class="mainimg" id="mainimg">${main(0)}</div>${p.imgs.length > 1 ? `<div class="th">${p.imgs.map((s, i) => `<button class="${i ? "" : "on"}" data-g="${i}" aria-label="Image ${i + 1}"><img src="${IMG + s}" alt=""></button>`).join("")}</div>` : ""}</div>
+  <section class="pdp"><div class="gal">
+    <div class="mainimg"><div class="gtrack" id="gtrack">${imgs.map(slide).join("")}</div>
+      ${imgs.length > 1 ? `<div class="gdots" role="tablist" aria-label="Product images">${imgs.map((s, i) => `<button class="${i ? "" : "on"}" data-g="${i}" role="tab" aria-label="Image ${i + 1}"></button>`).join("")}</div>` : ""}</div>
+    ${imgs.length > 1 ? `<div class="th">${imgs.map((s, i) => `<button class="${i ? "" : "on"}" data-g="${i}" aria-label="Image ${i + 1}"><img src="${IMG + s}" alt=""></button>`).join("")}</div>` : ""}</div>
   <div class="pi"><a class="v" href="shop.html?brand=${slugOf(p.brand)}">${esc(p.brand)}</a><h1>${esc(p.title)}</h1>
-    <div class="rv" style="font-size:13px"><i>★★★★★</i> ${p.rating} · ${p.reviews} ratings <span class="phn">Placeholder</span></div>
-    <div class="pr"><b>${tk(p.price)}</b>${p.compare ? `<s>${tk(p.compare)}</s><span class="tg off">Sale</span>` : ""}<span class="phn">Placeholder price</span></div>
+    <div class="pr"><b>${tk(p.price)}</b>${p.compare ? `<s>${tk(p.compare)}</s><span class="tg off">${p.d}% off</span>` : ""}</div>
     <p style="margin:0">${esc(p.short)}.</p>
-    <div class="offers"><span><b>Free delivery</b> on orders over ${tk(FREE)}</span><span><b>Cash on delivery</b> all over Bangladesh</span></div>
-    <form class="buy" id="buy"><div class="qty"><button type="button" data-qty="-1" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" data-qty="1" aria-label="Increase">+</button></div><button class="btn" type="submit">Add to cart</button></form>
-    <div class="del"><div>${IC.orig}100% original</div><div>${IC.cod}Cash on delivery</div><div>${IC.ret}7-day returns</div></div>
+    <div class="buy" id="buy">
+      <div class="qty"><button type="button" data-qty="-1" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" data-qty="1" aria-label="Increase">+</button></div>
+      <button class="btn order" type="button" data-order><span>অর্ডার করুন</span><small>Order now · Cash on delivery</small></button>
+      <button class="btn line" type="button" id="atc">Add to cart</button>
+      <a class="btn msg" href="https://www.facebook.com/profile.php?id=61578828301744" target="_blank" rel="noopener">Messenger</a>
+    </div>
+
+    <!-- Quick COD order (WordPress: CartFlows / "Cash on Delivery quick order" form, or a WooCommerce direct-checkout link) -->
+    <form class="qo" id="qo" novalidate hidden>
+      <div class="qoh"><h2>ক্যাশ অন ডেলিভারিতে অর্ডার করুন</h2><p>Fill in 3 details. We call to confirm, you pay when the parcel arrives.</p></div>
+      <div class="field" data-f="first_name"><label for="qn">আপনার নাম <span class="en">Your name</span></label><input id="qn" name="first_name" autocomplete="name" required value="${esc([saved.first_name, saved.last_name].filter(Boolean).join(" "))}"></div>
+      <div class="field" data-f="phone"><label for="qp">মোবাইল নম্বর <span class="en">Mobile number</span></label><input id="qp" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="17" required value="${esc(saved.phone || "")}"></div>
+      <div class="field" data-f="address_1"><label for="qa">সম্পূর্ণ ঠিকানা <span class="en">Full address (house, road, area, thana, district)</span></label><textarea id="qa" name="address_1" rows="2" autocomplete="street-address" required>${esc(saved.address_1 || "")}</textarea></div>
+      <div class="field" data-f="area"><span class="lbl">ডেলিভারি এলাকা <span class="en">Delivery area</span></span>
+        <div class="areas">${RATES.map(r => `<label><input type="radio" name="area" value="${r.id}" ${(saved.state === "Dhaka" ? "dhaka" : saved.state ? "outside" : "dhaka") === r.id ? "checked" : ""}><span><b>${r.id === "dhaka" ? "ঢাকার ভিতরে" : "ঢাকার বাইরে"}</b><small>${r.label} · ${r.note}</small></span><em>${tk(r.cost)}</em></label>`).join("")}</div></div>
+      <div class="qsum" id="qsum"></div>
+      <button class="btn full" type="submit" id="qsubmit"></button>
+      <p class="fine" style="margin:0;text-align:center">No advance payment · ৭ দিনের মধ্যে রিটার্ন (unopened) · <a class="link" href="shipping-returns.html">Policy</a></p>
+    </form>
+
+    <div class="del"><div>${IC.orig}100% original</div><div>${IC.cod}Pay on delivery</div><div>${IC.ret}7-day returns</div></div>
     <div class="acc"><details open><summary>Description</summary><div class="bd">${esc(p.short)}. ${esc(p.brand)} · ${esc(p.sub || p.top)}.</div></details>
     <details><summary>Key ingredients</summary><div class="bd"><span class="draft">Draft copy</span><br>${esc(p.short)}. Full ingredient list to be added from the pack.</div></details>
     <details><summary>How to use</summary><div class="bd"><span class="draft">Draft copy</span><ul>${how.map(h => `<li>${h}</li>`).join("")}</ul></div></details>
     <details><summary>Delivery &amp; returns</summary><div class="bd"><ul><li>Inside Dhaka ৳60, 1–2 days. Outside Dhaka ৳120, 2–4 days.</li><li>Free over ${tk(FREE)}.</li><li>Unopened items returnable within 7 days. <a href="shipping-returns.html" style="color:var(--berry);text-decoration:underline">Full policy</a></li></ul></div></details></div>
   </div></section>
   ${related.length ? `<section class="sec"><div class="sh"><h2>You may also like</h2><a class="va" href="${curl(p.top)}">View all</a></div>${rail(related, "r-rel")}</section>` : ""}</div>
-  <div class="satc on"><div><b>${tk(p.price)}</b>${p.compare ? ` <s style="color:var(--muted);font-size:12px">${tk(p.compare)}</s>` : ""}</div><button class="btn full" data-add="${p.sku}">Add to cart</button></div>`;
+  <div class="satc on" id="satc"><div><b>${tk(p.price)}</b>${p.compare ? ` <s style="color:var(--muted);font-size:12px">${tk(p.compare)}</s>` : ""}</div><button class="btn full order" data-order><span>অর্ডার করুন</span><small>Cash on delivery</small></button></div>`;
+
+  /* gallery: one scroll-snap track (swipe on mobile), thumbnails on desktop, dots on mobile */
+  const track = $("#gtrack");
+  const setOn = i => { gI = i; $$("[data-g]").forEach(b => b.classList.toggle("on", +b.dataset.g === i)); };
+  const go = i => track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+  let raf; track.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== gI) setOn(i); }); }, { passive: true });
+  addEventListener("resize", () => track.scrollTo({ left: gI * track.clientWidth }));
+
+  /* quick order */
+  const form = $("#qo");
+  const area = () => $('[name="area"]:checked', form)?.value || "dhaka";
+  const calc = () => { const sub = p.price * qty, rate = sub >= FREE ? 0 : RATES.find(r => r.id === area()).cost; return { sub, code: null, disc: 0, free: !rate, ship: rate ? area() : "free", rate, total: sub + rate }; };
+  const drawSum = () => { const T = calc();
+    $("#qsum").innerHTML = `<div><span>${esc(p.title)} × ${qty}</span><span>${tk(T.sub)}</span></div><div><span>ডেলিভারি চার্জ <small>Delivery</small></span><span>${T.rate ? tk(T.rate) : "Free"}</span></div><div class="tot"><span>মোট <small>Total (pay on delivery)</small></span><span>${tk(T.total)}</span></div>`;
+    $("#qsubmit").innerHTML = `অর্ডার কনফার্ম করুন · ${tk(T.total)}`; };
+  const openQo = () => { form.hidden = false; drawSum(); form.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("#qn").focus({ preventScroll: true }), 450); };
+  /* Bangla digits → ASCII, strip spaces/dashes, drop +88 */
+  const normPhone = s => s.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^\d+]/g, "").replace(/^\+?88/, "");
+  const clearErr = e => { const f = e.target.closest(".field.bad"); if (f) { f.classList.remove("bad"); $(".err", f)?.remove(); } };
+  form.addEventListener("input", clearErr);
+  form.addEventListener("change", e => { clearErr(e); if (e.target.name === "area") drawSum(); });
+  $("#qp").addEventListener("blur", e => { e.target.value = normPhone(e.target.value); });
+  form.onsubmit = e => {
+    e.preventDefault();
+    const name = $("#qn").value.trim(), phone = normPhone($("#qp").value), addr = $("#qa").value.trim(); let ok = true;
+    [["first_name", !name && "নাম লিখুন · Please enter your name"], ["phone", !/^01[3-9]\d{8}$/.test(phone) && "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন · Enter a valid 11-digit number (01XXXXXXXXX)"], ["address_1", addr.length < 8 && "পুরো ঠিকানা লিখুন · Please enter your full address"]].forEach(([k, msg]) => {
+      const f = $(`[data-f="${k}"]`, form); f.classList.toggle("bad", !!msg); $(".err", f)?.remove();
+      if (msg) { ok = false; f.insertAdjacentHTML("beforeend", `<span class="err">${msg}</span>`); }
+    });
+    if (!ok) { $(".field.bad input,.field.bad textarea", form).focus(); return; }
+    const T = calc(), rate = RATES.find(r => r.id === area());
+    const billing = { first_name: name, last_name: "", phone, address_1: addr, city: "", state: area() === "dhaka" ? "Dhaka" : (saved.state !== "Dhaka" && saved.state) || "", email: saved.email || "" };
+    store.set("billing", { ...store.get("billing", {}), ...billing });
+    const order = { no: 1000 + Math.floor(Math.random() * 9000), date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), items: [{ sku: p.sku, q: qty }], T, pay: "cod", billing: { ...billing, state: rate.label }, rateLabel: T.rate ? rate.label : "Free shipping" };
+    store.set("lastOrder", order);
+    store.set("orders", [order, ...store.get("orders", [])].slice(0, 10));
+    location.href = "order-received.html";
+  };
+
+  /* hide the sticky mobile bar while the buy buttons or the order form are on screen */
+  if ("IntersectionObserver" in window) { const seen = new Set(); const io = new IntersectionObserver(es => { es.forEach(x => x.isIntersecting ? seen.add(x.target) : seen.delete(x.target)); $("#satc").classList.toggle("on", !seen.size); }); [$("#buy"), form].forEach(el => io.observe(el)); }
+
   v.addEventListener("click", e => {
-    const t = e.target.closest("[data-g],[data-qty]"); if (!t) return;
-    if (t.dataset.g) { gI = +t.dataset.g; $("#mainimg").innerHTML = main(gI); $$("[data-g]").forEach(b => b.classList.toggle("on", +b.dataset.g === gI)); }
-    if (t.dataset.qty) { qty = Math.max(1, qty + +t.dataset.qty); $("#qv").textContent = qty; }
+    const t = e.target.closest("[data-g],[data-qty],[data-order],#atc"); if (!t) return;
+    if (t.dataset.g) { setOn(+t.dataset.g); go(+t.dataset.g); }
+    if (t.dataset.qty) { qty = Math.max(1, Math.min(20, qty + +t.dataset.qty)); $("#qv").textContent = qty; if (!form.hidden) drawSum(); }
+    if (t.dataset.order !== undefined) openQo();
+    if (t.id === "atc") add(p.sku, qty);
   });
-  $("#buy").onsubmit = e => { e.preventDefault(); add(p.sku, qty); };
 };
 
 pages.cart = v => {
@@ -483,7 +548,7 @@ pages.received = v => {
     <div class="ometa"><div><span>Order number</span><b>${o.no}</b></div><div><span>Date</span><b>${o.date}</b></div><div><span>Total</span><b>${tk(o.T.total)}</b></div><div><span>Payment method</span><b>${o.pay === "cod" ? "Cash on delivery" : "Bank transfer"}</b></div></div>
     ${o.pay === "cod" ? `<p style="margin:0">Pay with cash when your order arrives.</p>` : `<p style="margin:0">Please transfer the total to our bank account and use order number <b>${o.no}</b> as the reference. <span class="example">Bank details added in WooCommerce settings</span></p>`}
     <div><h2 style="font-size:22px;margin-bottom:14px">Order details</h2>${orderTable(o)}</div>
-    <div><h2 style="font-size:22px;margin-bottom:14px">Billing address</h2><address class="addr">${esc(b.first_name)} ${esc(b.last_name)}<br>${esc(b.address_1)}<br>${esc(b.city)}, ${esc(b.state)}${b.postcode ? " " + esc(b.postcode) : ""}<br>${esc(b.phone)}${b.email ? "<br>" + esc(b.email) : ""}</address></div>
+    <div><h2 style="font-size:22px;margin-bottom:14px">Billing address</h2><address class="addr">${esc(b.first_name)} ${esc(b.last_name)}<br>${esc(b.address_1)}<br>${[b.city, b.state].filter(Boolean).map(esc).join(", ")}${b.postcode ? " " + esc(b.postcode) : ""}<br>${esc(b.phone)}${b.email ? "<br>" + esc(b.email) : ""}</address></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="shop.html">Continue shopping</a><a class="btn line" href="my-account.html">View my account</a></div>
   </div>`;
 };
