@@ -21,11 +21,11 @@ const tk = n => "৳" + Math.round(n).toLocaleString("en-US");
 const slugOf = s => s.toLowerCase().replace(/&/g, "").replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 const qs = new URLSearchParams(location.search);
-const NEW = new Set(["HS-DEC-003","HS-BW-001","HS-WC-005","HS-DK-017","HS-MIN-004","HS-DEC-002","HS-WC-002","HS-CAP-004","HS-DK-015","HS-MIN-005"]);
+const NEW = new Set(["HS-ALT-001","HS-DEC-003","HS-BW-001","HS-WC-005","HS-DK-017","HS-MIN-004","HS-DEC-002","HS-WC-002","HS-CAP-004","HS-DK-015","HS-MIN-005"]);
 const BEST = new Set(PRODUCTS.filter(p => p.best).map(p => p.sku));
 const P = PRODUCTS.map(p => { const [top, sub] = p.cat.split(" > "); const h = hash(p.sku);
   const d = [0,0,10,0,15,20,0,12,25,0][h % 10]; // example sale prices
-  const compare = d ? Math.round(p.price / (1 - d / 100) / 10) * 10 : null;
+  const compare = p.compare || (d ? Math.round(p.price / (1 - d / 100) / 10) * 10 : null); // a real regular price wins over the example one
   return { ...p, top, sub: sub || null, d: compare ? Math.round((1 - p.price / compare) * 100) : 0, compare, reviews: 24 + h % 210, rating: (4.3 + (h % 7) / 10).toFixed(1), isNew: NEW.has(p.sku) }; });
 const by = Object.fromEntries(P.map(p => [p.sku, p]));
 const BRANDS = [...new Set(P.map(p => p.brand))].sort((a, b) => P.filter(p => p.brand === b).length - P.filter(p => p.brand === a).length);
@@ -207,7 +207,7 @@ pages.home = v => {
   const bubbles = TOP.map(t => { const p = P.find(x => x.top === t && x.imgs[0]); return `<a class="bub" href="${curl(t)}"><span class="c"><img src="${IMG + p.imgs[0]}" alt=""></span>${SHORT[t]}</a>`; }).join("") + `<a class="bub" href="shop.html?cat=new"><span class="c" style="display:grid;place-items:center;background:var(--rose);font-family:var(--serif);font-size:22px;color:var(--berry)">New</span>New in</a><a class="bub" href="shop.html?cat=offers"><span class="c" style="display:grid;place-items:center;background:var(--sale);color:#fff;font-weight:700">% OFF</span>Offers</a>`;
   const slides = SLIDES.map((s, i) => `<div class="slide ${i ? "" : "on"}" style="background:${s.bg}"><div class="copy"><span class="kick" style="color:var(--berry)">${s.k}</span><h2>${s.h}</h2><p>${s.p}</p><div><a class="btn" href="${s.to}">Shop now</a></div></div><div class="imgs">${s.s.map(k => `<img src="${IMG + by[k].imgs[0]}" alt="${esc(by[k].name)}">`).join("")}</div></div>`).join("");
   const brandTiles = BRANDS.slice(0, 6).map(b => { const ps = P.filter(p => p.brand === b); const mx = Math.max(...ps.map(p => p.d)); const im = ps.find(p => p.imgs[1]) || ps[0]; return `<a class="bt" href="shop.html?brand=${slugOf(b)}"><div class="im"><img src="${IMG + (im.imgs[1] || im.imgs[0])}" alt="" loading="lazy"></div><div class="nm"><b>${esc(b)}</b><span>${mx ? `UP TO ${mx}% OFF` : `${ps.length} PRODUCTS`}</span></div></a>`; }).join("");
-  const brandTiles2 = BRANDS.slice(6).map(b => { const ps = P.filter(p => p.brand === b); const im = ps.find(p => p.imgs[0]) || ps[0]; return `<a class="bt" href="shop.html?brand=${slugOf(b)}"><div class="im"><img src="${IMG + im.imgs[0]}" alt="" loading="lazy"></div><div class="nm"><b>${esc(b)}</b><span style="color:var(--muted)">${ps.length} product${ps.length > 1 ? "s" : ""}</span></div></a>`; }).join("");
+  const brandTiles2 = BRANDS.slice(6).map(b => { const ps = P.filter(p => p.brand === b); const im = ps.find(p => p.imgs[0]) || ps[0]; return `<a class="bt" href="shop.html?brand=${slugOf(b)}"><div class="im">${im.imgs[0] ? `<img src="${IMG + im.imgs[0]}" alt="" loading="lazy">` : `<div class="noimg"><div>${esc(b)}<small>Photo needed</small></div></div>`}</div><div class="nm"><b>${esc(b)}</b><span style="color:var(--muted)">${ps.length} product${ps.length > 1 ? "s" : ""}</span></div></a>`; }).join("");
   const ings = INGS.filter(([n, re]) => matches(re).length).slice(0, 8).map(([n, re, d]) => { const ps = matches(re); const im = ps.find(p => p.imgs[0]); return `<a class="ing" href="shop.html?ing=${slugOf(n)}"><img src="${IMG + (im.imgs[1] || im.imgs[0])}" alt="" loading="lazy"><div><b>${n}</b><p>${d}</p><span>${ps.length} products · View collection</span></div></a>`; }).join("");
   const rprods = ROUTINE.map(k => by[k]); const rsum = rprods.reduce((a, p) => a + p.price, 0);
   const pos = [[22,30],[62,22],[34,68],[74,62]];
@@ -302,7 +302,7 @@ const HOW = {"Face Wash & Cleansers":["Wet face with lukewarm water.","Massage a
 pages.product = v => {
   const p = P.find(x => x.slug === qs.get("p")) || P[0];
   let gI = 0, qty = 1;
-  const how = HOW[p.sub || p.top] || HOW["Body Care"];
+  const how = p.how || HOW[p.sub || p.top] || HOW["Body Care"];
   const related = P.filter(x => x.top === p.top && x.sku !== p.sku).slice(0, 10);
   const imgs = p.imgs.length ? p.imgs : [null];
   const slide = (s, i) => s ? `<div class="gs"><img src="${IMG + s}" alt="${esc(p.name)}${i ? ` – image ${i + 1}` : ""}" ${i ? 'loading="lazy"' : ""} draggable="false"></div>` : `<div class="gs"><div class="noimg"><div>${esc(p.title)}<small>Photo needed</small></div></div></div>`;
@@ -338,9 +338,9 @@ pages.product = v => {
     </form>
 
     <div class="del"><div>${IC.orig}100% original</div><div>${IC.cod}Pay on delivery</div><div>${IC.ret}7-day returns</div></div>
-    <div class="acc"><details open><summary>Description</summary><div class="bd">${esc(p.short)}. ${esc(p.brand)} · ${esc(p.sub || p.top)}.</div></details>
-    <details><summary>Key ingredients</summary><div class="bd"><span class="draft">Draft copy</span><br>${esc(p.short)}. Full ingredient list to be added from the pack.</div></details>
-    <details><summary>How to use</summary><div class="bd"><span class="draft">Draft copy</span><ul>${how.map(h => `<li>${h}</li>`).join("")}</ul></div></details>
+    <div class="acc"><details open><summary>Description</summary><div class="bd">${p.desc ? esc(p.desc) : `${esc(p.short)}. ${esc(p.brand)} · ${esc(p.sub || p.top)}.`}</div></details>
+    <details><summary>Key ingredients</summary><div class="bd">${p.ingredients ? `<ul>${p.ingredients.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : `<span class="draft">Draft copy</span><br>${esc(p.short)}. Full ingredient list to be added from the pack.`}</div></details>
+    <details><summary>How to use</summary><div class="bd">${p.how ? "" : `<span class="draft">Draft copy</span>`}<ul>${how.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div></details>
     <details><summary>Delivery &amp; returns</summary><div class="bd"><ul><li>Inside Dhaka ৳60, 1–2 days. Outside Dhaka ৳120, 2–4 days.</li><li>Free over ${tk(FREE)}.</li><li>Unopened items returnable within 7 days. <a href="shipping-returns.html" style="color:var(--berry);text-decoration:underline">Full policy</a></li></ul></div></details></div>
   </div></section>
   ${related.length ? `<section class="sec"><div class="sh"><h2>You may also like</h2><a class="va" href="${curl(p.top)}">View all</a></div>${rail(related, "r-rel")}</section>` : ""}</div>
