@@ -338,9 +338,10 @@ pages.product = v => {
     </form>
 
     <div class="del"><div>${IC.orig}100% original</div><div>${IC.cod}Pay on delivery</div><div>${IC.ret}7-day returns</div></div>
-    <div class="acc"><details open><summary>Description</summary><div class="bd">${p.desc ? esc(p.desc) : `${esc(p.short)}. ${esc(p.brand)} · ${esc(p.sub || p.top)}.`}</div></details>
+    <div class="acc"><details open><summary>Description</summary><div class="bd">${p.desc ? `<p>${esc(p.desc)}</p>${p.points ? `<ul>${p.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${p.who ? `<p><b>Who it's for:</b> ${esc(p.who)}</p>` : ""}` : `${esc(p.short)}. ${esc(p.brand)} · ${esc(p.sub || p.top)}.`}</div></details>
     <details><summary>Key ingredients</summary><div class="bd">${p.ingredients ? `<ul>${p.ingredients.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : `<span class="draft">Draft copy</span><br>${esc(p.short)}. Full ingredient list to be added from the pack.`}</div></details>
     <details><summary>How to use</summary><div class="bd">${p.how ? "" : `<span class="draft">Draft copy</span>`}<ul>${how.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div></details>
+    ${p.faq ? `<details><summary>FAQ</summary><div class="bd">${p.faq.map(([q, a]) => `<p><b>${esc(q)}</b><br>${esc(a)}</p>`).join("")}</div></details>` : ""}
     <details><summary>Delivery &amp; returns</summary><div class="bd"><ul><li>Inside Dhaka ৳60, 1–2 days. Outside Dhaka ৳120, 2–4 days.</li><li>Free over ${tk(FREE)}.</li><li>Unopened items returnable within 7 days. <a href="shipping-returns.html" style="color:var(--berry);text-decoration:underline">Full policy</a></li></ul></div></details></div>
   </div></section>
   ${related.length ? `<section class="sec"><div class="sh"><h2>You may also like</h2><a class="va" href="${curl(p.top)}">View all</a></div>${rail(related, "r-rel")}</section>` : ""}</div>
